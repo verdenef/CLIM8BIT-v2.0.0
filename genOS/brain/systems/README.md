@@ -25,3 +25,4 @@ Navigation index for `brain/systems/`. AI-maintained. See `AGENTS.md` → Owners
 
 - `clim8bit-backend/vendor/`: third-party PHP packages
 - `clim8bit-backend/public/build/`: compiled frontend output
+- `docs/`: IT 120 submission documents, not application code
