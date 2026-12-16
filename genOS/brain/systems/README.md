@@ -19,6 +19,7 @@ Navigation index for `brain/systems/`. AI-maintained. See `AGENTS.md` → Owners
 | [[WeatherInterface]] | — | `WeatherInterface.md` |
 | [[WeatherEffects]] | — | `WeatherEffects.md` |
 | [[ServerlessRuntime]] | — | `ServerlessRuntime.md` |
+| [[ContainerRuntime]] | — | `ContainerRuntime.md` |
 
 ## Excluded Paths
 

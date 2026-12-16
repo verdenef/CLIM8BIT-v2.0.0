@@ -51,7 +51,7 @@ CLIM8BIT translates live weather data into an authentic 8-bit retro gaming exper
 | **Frontend** | React 19, Inertia.js 2.0, TypeScript, Tailwind CSS v4, HTML5 Canvas API |
 | **Backend** | Laravel 12, PHP 8.2+, Laravel Sanctum, Guzzle HTTP |
 | **Database & Cloud** | Google Cloud Firestore (Cloud REST CRUD), SQLite (Local Fallback) |
-| **Deployment** | Vercel Serverless (`vercel-php@0.7.3`), Vite 7 |
+| **Deployment** | Vercel Serverless (`vercel-php@0.7.3`), Docker Compose with MySQL 8.4, Vite 7 |
 | **External APIs** | OpenWeather Current Weather & 5-Day Forecast APIs |
 
 ---
@@ -63,6 +63,8 @@ CLIM8BIT/
 ├── api/
 │   └── index.php             # Vercel serverless entrypoint (/tmp storage & env bootstrap)
 ├── clim8bit-backend/
+│   ├── Dockerfile            # Multi-stage image for the app service
+│   ├── docker/               # Container startup script
 │   ├── app/
 │   │   ├── Http/Controllers/ # Weather, Auth, Favorites, Profile, RecentSearches
 │   │   ├── Models/           # User, Favorite, RecentSearch
@@ -83,6 +85,8 @@ CLIM8BIT/
 │   │   └── api.php           # Protected API endpoints
 │   └── public/
 │       └── build/            # Compiled Vite assets (manifest.json, bundles)
+├── compose.yaml              # Docker services: app and MySQL
+├── .env.example              # Settings template for Docker Compose
 ├── vercel.json               # Serverless runtime & static routing configuration
 └── README.md
 ```
@@ -91,7 +95,45 @@ CLIM8BIT/
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### Run with Docker (recommended)
+
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Compose) and an OpenWeather API key.
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/verdenef/CLIM8BIT-v2.0.0.git
+   cd CLIM8BIT-v2.0.0
+   ```
+
+2. **Create the settings file**, then set `OPENWEATHER_API_KEY_1` and `DB_PASSWORD` in it:
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Build and start both containers:**
+   ```bash
+   docker compose up -d --build
+   ```
+
+4. **Open** [http://localhost:8000](http://localhost:8000). The database tables are created automatically.
+
+| Service | Image | Purpose |
+| :--- | :--- | :--- |
+| `app` | Built from `clim8bit-backend/Dockerfile` | Apache, PHP, Laravel and the compiled React frontend. Port 8000 on your computer maps to port 80 in the container. |
+| `db` | `mysql:8.4` | Stores accounts, sessions, tracked cities and recent searches. Only reachable by `app`. |
+
+Data is kept in the `db_data` and `app_storage` volumes, so it survives restarts and rebuilds. Firestore is turned off in this setup.
+
+```bash
+docker compose ps             # Status of both services
+docker compose logs -f app    # Application logs
+docker compose down           # Stop and keep the data
+docker compose down -v        # Stop and DELETE the data
+```
+
+Choose `DB_PASSWORD` before the first start: MySQL only reads it when it creates the database. To use another port, change `APP_PORT`.
+
+### Prerequisites (without Docker)
 
 * **PHP 8.2+** with `pdo_sqlite`, `sodium`, `openssl`, `mbstring`, `fileinfo`
 * **Node.js 18+** & npm

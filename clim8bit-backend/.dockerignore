@@ -1,0 +1,33 @@
+# Secrets and local configuration
+.env
+.env.*
+*adminsdk*.json
+
+# Installed or generated inside the image
+vendor
+vendor-dev
+node_modules
+public/build
+public/hot
+bootstrap/cache/*.php
+
+# Local data
+database/*.sqlite*
+storage/app/*
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+
+# Not needed at runtime
+.git*
+.vercel*
+vercel.json
+vercel-build.sh
+api
+tests
+phpunit.xml
+Dockerfile
+.dockerignore
+*.md
+.phpunit.result.cache

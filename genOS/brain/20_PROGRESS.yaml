@@ -14,7 +14,7 @@ last_agent: claude-code
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M1
+current_milestone: M4
 
 # Repository-root-relative path to the active implementation plan while executing, or null
 active_plan: null
@@ -24,7 +24,7 @@ current_scene: null
 
 # System file basenames under brain/systems/ (without .md) to load on BOOT
 # Example: [Input, Movement]
-systems_in_scope: [Accounts, SavedCities, CloudPersistence, ServerlessRuntime]
+systems_in_scope: [ContainerRuntime, CloudPersistence]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on: []
@@ -38,4 +38,4 @@ blocked:
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M1 code and all of M2 are done and committed on branch optimize-app (not pushed, not merged, not deployed, not tested against live Firestore or Vercel). Day 0 setup is complete: Graphify code graph and MCP entry, agent roster, pre-commit hook, brain check workflow, unused profiles pruned, tracked folder renamed to genOS/. Playwright MCP was not added because the host browser is enough. WSL and Docker Desktop installation was started on 2026-12-16; confirm with docker version. Next: M4 Docker work (due 2026-12-20)."
+session_summary: "Docker Desktop and WSL are installed. The app and MySQL 8.4 run with Docker Compose; accounts, tracked cities, searches and live weather were checked against the running containers, and data survived a rebuild. Work is on branch optimize-app (not pushed, merged or deployed). M1 stays active only for its deployment checks (APP_KEY, live Firestore). Next for M4, due 2026-12-20: PDF documentation with the Repository pattern section and diagram, screenshots, demo video, GitHub push. Human must confirm with the instructor that working solo is allowed."

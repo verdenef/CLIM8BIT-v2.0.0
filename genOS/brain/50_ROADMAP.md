@@ -24,7 +24,7 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M1 | — | active | Account safety and test foundation |
 | M2 | — | done | Security hardening |
 | M3 | — | planned | Performance |
-| M4 | — | planned | IT 120 Dockerized application |
+| M4 | — | active | IT 120 Dockerized application |
 
 ---
 
@@ -105,16 +105,16 @@ M1 to M3 (optimization), then M4, due December 20, 2026. See [[30_DECISIONS.md]]
 
 ## M4 — IT 120 Dockerized application
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** Package CLIM8BIT with Docker and submit it for IT 120 by December 20, 2026.
 - **Deliverables:**
   - Dockerfile, and Compose with the app and a MySQL database
   - README steps, PDF documentation, screenshots and a demonstration video
 - **Completion criteria:**
-  - Image builds, and both services run with port mapping, environment variables and a persistent volume
-  - No passwords or secret keys in the repository
-  - PDF has the Software Design Pattern Implementation section, with a diagram and code
-  - README steps tested from a clean copy
-  - Video uploaded to YouTube (Public or Unlisted) and everything submitted
+  - [x] Image builds, and both services run with port mapping, environment variables and a persistent volume
+  - [x] No passwords or secret keys in the repository
+  - [ ] PDF has the Software Design Pattern Implementation section, with a diagram and code
+  - [ ] README steps tested from a clean copy
+  - [ ] Video uploaded to YouTube (Public or Unlisted) and everything submitted
 - **Dependencies:** M1
 - **Systems:** CloudPersistence, ServerlessRuntime

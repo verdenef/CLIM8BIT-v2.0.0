@@ -1,0 +1,58 @@
+name: clim8bit
+
+services:
+  app:
+    build: ./clim8bit-backend
+    image: clim8bit-app
+    container_name: clim8bit-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8000}:80"
+    environment:
+      APP_NAME: CLIM8BIT
+      APP_ENV: docker
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:-}
+      APP_URL: http://localhost:${APP_PORT:-8000}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: db # The service name below, resolved by the Compose network.
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-clim8bit}
+      DB_USERNAME: ${DB_USERNAME:-clim8bit}
+      DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env and set DB_PASSWORD}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      FIREBASE_ENABLED: "false" # The MySQL container stores all data.
+      OPENWEATHER_API_KEY_1: ${OPENWEATHER_API_KEY_1:?Copy .env.example to .env and set OPENWEATHER_API_KEY_1}
+      OPENWEATHER_API_KEY_2: ${OPENWEATHER_API_KEY_2:-}
+      OPENWEATHER_API_KEY_3: ${OPENWEATHER_API_KEY_3:-}
+      OPENWEATHER_API_KEY_4: ${OPENWEATHER_API_KEY_4:-}
+    volumes:
+      - app_storage:/var/www/html/storage
+
+  db:
+    image: mysql:8.4
+    container_name: clim8bit-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-clim8bit}
+      MYSQL_USER: ${DB_USERNAME:-clim8bit}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env and set DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1 forces a network connection, which MySQL only accepts once its setup has finished.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  db_data:
+  app_storage:
