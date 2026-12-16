@@ -1,0 +1,15 @@
+# Only the application source belongs in the code graph.
+clim8bit-backend/vendor/
+clim8bit-backend/vendor-dev/
+clim8bit-backend/node_modules/
+clim8bit-backend/public/
+clim8bit-backend/storage/
+clim8bit-backend/bootstrap/cache/
+genOS/
+.agents/
+.cursor/
+guides/
+key/
+*.pdf
+*.docx
+*.zip

@@ -72,3 +72,6 @@ genos.zip
 .superpowers/
 .worktrees/
 .claude/
+
+# Generated code graph (rebuild with: graphify extract . --code-only)
+graphify-out/

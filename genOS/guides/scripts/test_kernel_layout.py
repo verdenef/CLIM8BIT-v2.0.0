@@ -1,0 +1,127 @@
+"""Kernel layout checks (DEC-015): a lean AGENTS.md and exactly one home per on-demand protocol."""
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+KERNEL = ROOT / "AGENTS.md"
+
+# Marker text -> the only file (relative to ROOT) allowed to contain it.
+HOMES = {
+    "### Diagnostic Checklist": "guides/prompts/doctor.md",
+    "### Auto-Repair Actions": "guides/prompts/doctor.md",
+    "Phase 0: Pre-flight Workforce Gate": "guides/prompts/workflow-batch.md",
+    "Post-Upgrade Doctor & Proof": "guides/prompts/update.md",
+    "### Kickoff Smart Routing": "guides/prompts/workflow-kickoff.md",
+    "### Platform Mapping": "guides/prompts/workflow-kickoff.md",
+    "Tier 1: Auto-Load": "guides/guide.md",
+    "### Sanity Gate (Mandatory": "guides/prompts/workflow-shutdown.md",
+    "### Post-Gate": "guides/prompts/workflow-shutdown.md",
+    "## Digest Protocol": "guides/prompts/digest.md",
+}
+MOVED_HEADINGS = (
+    "## Doctor Protocol",
+    "## Autonomous Batch Protocol",
+    "## Framework Update Protocol",
+    "## Model & Session Guidance",
+    "## Bootstrapping",
+    "## SHUTDOWN sequence",
+)
+COMMAND_FILES = {
+    "guides/prompts/workflow-kickoff.md",
+    "guides/prompts/doctor.md",
+    "guides/prompts/workflow-batch.md",
+    "guides/prompts/update.md",
+    "guides/prompts/workflow-shutdown.md",
+}
+
+
+MOVED_NAMES = r"(?:Doctor Protocol|Framework Update Protocol|Autonomous Batch Protocol|Model & Session Guidance|Platform Mapping|Bootstrapping|Kickoff Smart Routing|SHUTDOWN sequence)"
+# "AGENTS.md -> <moved section>" or "<moved section> ... in AGENTS.md" pointers.
+STALE_RE = re.compile(
+    rf"AGENTS\.md`?\s*(?:→|->)\s*{MOVED_NAMES}|{MOVED_NAMES}[^|\n]{{0,40}}\bin `?AGENTS\.md"
+)
+POINTER_DIRS = (".agents", ".cursor", "integrations", "profiles", "templates", "guides")
+
+
+def corpus() -> dict[str, str]:
+    files = [KERNEL, ROOT / "README.md", *sorted((ROOT / "guides").rglob("*.md"))]
+    return {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in files if p.exists()}
+
+
+class TestKernelLayout(unittest.TestCase):
+    def test_moved_sections_left_the_kernel(self):
+        lines = KERNEL.read_text(encoding="utf-8").splitlines()
+        for heading in MOVED_HEADINGS:
+            self.assertNotIn(heading, lines)
+
+    def test_each_marker_has_exactly_one_home(self):
+        texts = corpus()
+        for marker, home in HOMES.items():
+            found = sorted(name for name, text in texts.items() if marker in text)
+            self.assertEqual(found, [home], marker)
+
+    def test_no_stale_pointers_to_moved_sections(self):
+        files = [KERNEL, ROOT / "README.md", ROOT / "CLAUDE.md"]
+        for folder in POINTER_DIRS:
+            files += [p for p in (ROOT / folder).rglob("*") if p.suffix in (".md", ".mdc")]
+        stale = []
+        for path in files:
+            if path.is_file():
+                for match in STALE_RE.finditer(path.read_text(encoding="utf-8")):
+                    stale.append(f"{path.relative_to(ROOT).as_posix()}: {match.group(0)}")
+        self.assertEqual(stale, [])
+
+    def test_kickoff_saves_the_plan_to_a_file_under_docs(self):
+        # M4.4 smoke: agents presented the plan only in chat, so the execute command and active_plan had no path.
+        text = (ROOT / "guides/prompts/workflow-kickoff.md").read_text(encoding="utf-8")
+        self.assertIn("Save the plan", text)
+        self.assertIn("`docs/plans/YYYY-MM-DD-", text)
+        self.assertIn("never a placeholder", text)
+        self.assertIn("set `active_plan` to it", text)
+
+    def test_project_paths_are_repository_root_relative(self):
+        # TASK-007: a sidecar's active_plan lives at the repository root, not under genOS/.
+        kernel = KERNEL.read_text(encoding="utf-8")
+        self.assertIn("- **Project paths** (`active_plan`, `docs/plans/`", kernel)
+        self.assertIn("relative to the **repository root** (in a sidecar, never under `<genos>/`)", kernel)
+        template = (ROOT / "templates/brain/20_PROGRESS.yaml").read_text(encoding="utf-8")
+        self.assertIn("# Repository-root-relative path to the active implementation plan", template)
+
+    def test_shutdown_sanity_gate_delegates_shared_checks_to_doctor(self):
+        shutdown = (ROOT / "guides/prompts/workflow-shutdown.md").read_text(encoding="utf-8")
+        self.assertIn("guides/prompts/doctor.md", shutdown)
+        self.assertNotIn("**Index Synchronization:**", shutdown)
+        self.assertNotIn("**Cross-References:**", shutdown)
+
+    def test_commands_section_names_existing_protocol_files(self):
+        text = KERNEL.read_text(encoding="utf-8")
+        commands = text[text.index("## Commands") : text.index("## BOOT sequence")]
+        named = set(re.findall(r"`(guides/[^`]+\.md)`", commands))
+        self.assertLessEqual(COMMAND_FILES, named)
+        for rel in named:
+            self.assertTrue((ROOT / rel).is_file(), rel)
+
+    def test_batch_protocol_enforces_qa_mode_and_diff_handoff(self):
+        batch = (ROOT / "guides/prompts/workflow-batch.md").read_text(encoding="utf-8")
+        self.assertIn("independent-subagent", batch)
+        self.assertIn("self-review", batch)
+        self.assertIn("QA Mode", batch)
+        self.assertIn("git diff", batch)
+        self.assertIn("Batch Scope Contract", batch)
+        self.assertIn("| QA Mode | Verification |", batch)
+        self.assertIn("never label a same-session persona switch as independent QA", batch)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TestUpdateListsEveryPrompt(unittest.TestCase):
+    def test_chat_update_copies_every_shipped_prompt(self):
+        """update.md names the prompts it copies; a prompt missing there never reaches chat-upgraded installs."""
+        text = (ROOT / "guides" / "prompts" / "update.md").read_text(encoding="utf-8")
+        for prompt in sorted((ROOT / "guides" / "prompts").glob("*.md")):
+            with self.subTest(prompt=prompt.name):
+                self.assertIn(f"`{prompt.name}`", text)
