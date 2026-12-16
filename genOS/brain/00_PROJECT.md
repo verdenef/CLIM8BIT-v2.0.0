@@ -48,7 +48,7 @@ _TBD_
 
 - IT 120 final project deadline: December 20, 2026.
 - IT 120 requires Docker, at least two Compose services and a software design pattern. Full brief: `IT 120 Final Project (2).pdf` in the repository root.
-- The human plans to do IT 120 solo. The brief asks for at least three members, so instructor approval is needed.
+- IT 120 is done solo. The human confirmed the rule changed to at most three members (2026-12-17).
 
 <!-- Hard limits: tech, time, design, research, platform. -->
 

@@ -113,8 +113,8 @@ M1 to M3 (optimization), then M4, due December 20, 2026. See [[30_DECISIONS.md]]
 - **Completion criteria:**
   - [x] Image builds, and both services run with port mapping, environment variables and a persistent volume
   - [x] No passwords or secret keys in the repository
-  - [ ] PDF has the Software Design Pattern Implementation section, with a diagram and code
-  - [ ] README steps tested from a clean copy
+  - [x] PDF has the Software Design Pattern Implementation section, with a diagram and code
+  - [x] README steps tested from a clean copy
   - [ ] Video uploaded to YouTube (Public or Unlisted) and everything submitted
 - **Dependencies:** M1
 - **Systems:** CloudPersistence, ServerlessRuntime

@@ -5,7 +5,7 @@
 schema_version: 3
 
 # ISO date of last SHUTDOWN update (YYYY-MM-DD)
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 
 # Who last wrote this file (e.g. cursor-agent, agy-agent, agency:unity-specialist)
 last_agent: claude-code
@@ -38,4 +38,4 @@ blocked:
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "Docker Desktop and WSL are installed. The app and MySQL 8.4 run with Docker Compose; accounts, tracked cities, searches and live weather were checked against the running containers, and data survived a rebuild. Work is on branch optimize-app (not pushed, merged or deployed). M1 stays active only for its deployment checks (APP_KEY, live Firestore). Next for M4, due 2026-12-20: PDF documentation with the Repository pattern section and diagram, screenshots, demo video, GitHub push. Human must confirm with the instructor that working solo is allowed."
+session_summary: "M4: Docker Compose setup and the 18-page IT 120 PDF (docs/it120/, rebuilt with build_pdf.py) are done and committed on branch optimize-app, which is not pushed, merged or deployed. Remaining for M4, due 2026-12-20: push to GitHub, real terminal or Docker Desktop screenshots, the YouTube demo video, and submission. M1 stays active only for its deployment checks (APP_KEY, live Firestore)."
