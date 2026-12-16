@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
@@ -8,16 +9,20 @@ use App\Http\Controllers\WeatherController;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return Inertia::render('Weather/Index');
+    return Inertia::render('Weather/Index', ['user' => Auth::user()]);
 })->name('home');
 
 // Public weather API routes under friendly paths to avoid Vercel's special /api handling
-Route::get('/weather-proxy', [WeatherController::class, 'getWeather']);
-Route::get('/forecast-proxy', [WeatherController::class, 'getForecast']);
+Route::middleware('throttle:weather')->group(function () {
+    Route::get('/weather-proxy', [WeatherController::class, 'getWeather']);
+    Route::get('/forecast-proxy', [WeatherController::class, 'getForecast']);
+});
 
 // Public authentication routes
-Route::post('/login', [AuthController::class, 'login'])->name('login');
-Route::post('/register', [AuthController::class, 'register'])->name('register');
+Route::middleware('throttle:auth')->group(function () {
+    Route::post('/login', [AuthController::class, 'login'])->name('login');
+    Route::post('/register', [AuthController::class, 'register'])->name('register');
+});
 
 // Protected routes (require authentication)
 Route::middleware('auth')->group(function () {

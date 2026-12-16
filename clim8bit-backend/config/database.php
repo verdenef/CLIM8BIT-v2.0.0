@@ -16,6 +16,9 @@ return [
     |
     */
 
+    // Create the tables on first use. Only for serverless hosting, where each instance starts empty.
+    'auto_migrate' => (bool) env('DB_AUTO_MIGRATE', false),
+
     'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*

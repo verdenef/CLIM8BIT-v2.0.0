@@ -38,6 +38,7 @@ vendor/
 dist/
 build/
 **/build/
+!clim8bit-backend/public/build/
 !clim8bit-backend/public/build/**
 *.min.js
 *.min.css
@@ -66,3 +67,8 @@ bootstrap/cache/*
 key/
 *firebase-adminsdk*.json
 genos.zip
+
+# Ephemeral AI execution scratch
+.superpowers/
+.worktrees/
+.claude/

@@ -43,6 +43,8 @@ return [
     ],
 
     'firebase' => [
+        // Set to false to run on the local database only, for example in tests or Docker.
+        'enabled' => env('FIREBASE_ENABLED', true),
         'credentials' => env('FIREBASE_CREDENTIALS', base_path('../key/clim8bit-firebase-adminsdk-fbsvc-6aa18172f7.json')),
         'project_id' => env('FIREBASE_PROJECT_ID', 'clim8bit'),
         'database_url' => env('FIREBASE_DATABASE_URL'),

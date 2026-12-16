@@ -13,7 +13,7 @@ export function AccountSettingsModal({ isOpen, onClose }: AccountSettingsModalPr
   const [activeTab, setActiveTab] = useState<'profile' | 'password' | 'delete'>('profile');
   
   // Profile form state
-  const [newUsername, setNewUsername] = useState(user?.username || '');
+  const [newUsername, setNewUsername] = useState(user?.name || '');
   const [newEmail, setNewEmail] = useState(user?.email || '');
   const [emailPassword, setEmailPassword] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -222,13 +222,13 @@ export function AccountSettingsModal({ isOpen, onClose }: AccountSettingsModalPr
                   setNewUsername(e.target.value);
                   setUsernameUpdateSuccess(false);
                 }}
-                placeholder={user?.username}
+                placeholder={user?.name}
                 className="pixel-input w-full py-3"
                 disabled={isUpdating}
               />
               <button
                 type="submit"
-                disabled={isUpdating || newUsername === user?.username}
+                disabled={isUpdating || newUsername === user?.name}
                 className="pixel-button w-full py-3 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isUpdating ? 'UPDATING...' : 'UPDATE USERNAME'}

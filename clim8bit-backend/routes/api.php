@@ -14,8 +14,10 @@ use App\Http\Controllers\RecentSearchController;
 */
 
 // Public weather routes (no auth required)
-Route::get('/weather', [WeatherController::class, 'getWeather']);
-Route::get('/forecast', [WeatherController::class, 'getForecast']);
+Route::middleware('throttle:weather')->group(function () {
+    Route::get('/weather', [WeatherController::class, 'getWeather']);
+    Route::get('/forecast', [WeatherController::class, 'getForecast']);
+});
 
 // Protected routes (require authentication)
 Route::middleware('auth')->group(function () {

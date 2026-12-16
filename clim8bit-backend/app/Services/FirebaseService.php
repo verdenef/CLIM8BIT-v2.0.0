@@ -4,8 +4,8 @@ namespace App\Services;
 
 use Google\Auth\Credentials\ServiceAccountCredentials;
 use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Kreait\Firebase\Factory;
 
 class FirebaseService
 {
@@ -13,8 +13,6 @@ class FirebaseService
     protected ?string $credentialsPath = null;
     protected ?Client $httpClient = null;
     protected ?string $cachedToken = null;
-    protected int $tokenExpiresAt = 0;
-    protected ?Factory $factory = null;
 
     public function __construct()
     {
@@ -23,6 +21,14 @@ class FirebaseService
         $this->httpClient = new Client([
             'timeout' => 5.0,
         ]);
+    }
+
+    /**
+     * Whether Firestore should be used at all. Without it the app runs on its own database.
+     */
+    public function isConfigured(): bool
+    {
+        return config('services.firebase.enabled') && $this->resolveCredentialsSource() !== null;
     }
 
     /**
@@ -78,8 +84,13 @@ class FirebaseService
      */
     public function getAccessToken(): ?string
     {
-        if ($this->cachedToken && time() < ($this->tokenExpiresAt - 60)) {
+        if ($this->cachedToken) {
             return $this->cachedToken;
+        }
+
+        // PHP starts fresh on every request, so share the token between requests.
+        if ($shared = Cache::get('firebase_access_token')) {
+            return $this->cachedToken = $shared;
         }
 
         $source = $this->resolveCredentialsSource();
@@ -101,7 +112,9 @@ class FirebaseService
             $tokenData = $credentials->fetchAuthToken();
             if (!empty($tokenData['access_token'])) {
                 $this->cachedToken = $tokenData['access_token'];
-                $this->tokenExpiresAt = time() + ($tokenData['expires_in'] ?? 3600);
+                $lifetime = ($tokenData['expires_in'] ?? 3600) - 300;
+                Cache::put('firebase_access_token', $this->cachedToken, max(1, $lifetime));
+
                 return $this->cachedToken;
             }
         } catch (\Throwable $e) {
@@ -117,28 +130,6 @@ class FirebaseService
     protected function getFirestoreBaseUrl(): string
     {
         return "https://firestore.googleapis.com/v1/projects/{$this->projectId}/databases/(default)/documents";
-    }
-
-    /**
-     * Check if Firestore is provisioned and enabled.
-     */
-    public function isFirestoreAvailable(): bool
-    {
-        $token = $this->getAccessToken();
-        if (!$token) {
-            return false;
-        }
-
-        try {
-            $url = "https://firestore.googleapis.com/v1/projects/{$this->projectId}/databases/(default)";
-            $response = $this->httpClient->get($url, [
-                'headers' => ['Authorization' => "Bearer {$token}"],
-                'http_errors' => false,
-            ]);
-            return $response->getStatusCode() === 200;
-        } catch (\Throwable $e) {
-            return false;
-        }
     }
 
     /**
@@ -169,11 +160,14 @@ class FirebaseService
 
     /**
      * Query documents in a collection.
+     *
+     * Returns null when Firestore could not answer, so that callers never
+     * mistake an outage for "no documents".
      */
-    public function getCollection(string $collection, ?string $whereField = null, mixed $whereValue = null): array
+    public function getCollection(string $collection, ?string $whereField = null, mixed $whereValue = null): ?array
     {
         $token = $this->getAccessToken();
-        if (!$token) return [];
+        if (!$token) return null;
 
         try {
             if ($whereField !== null) {
@@ -231,7 +225,7 @@ class FirebaseService
             Log::error("Firestore getCollection error [{$collection}]: " . $e->getMessage());
         }
 
-        return [];
+        return null;
     }
 
     /**
@@ -260,40 +254,6 @@ class FirebaseService
             Log::error("Firestore setDocument error [{$collection}/{$id}]: " . $e->getMessage());
             return false;
         }
-    }
-
-    /**
-     * Add a document with auto-generated ID.
-     */
-    public function addDocument(string $collection, array $data): ?string
-    {
-        $token = $this->getAccessToken();
-        if (!$token) return null;
-
-        try {
-            $url = "{$this->getFirestoreBaseUrl()}/{$collection}";
-            $firestoreFields = $this->encodeFirestoreFields($data);
-
-            $response = $this->httpClient->post($url, [
-                'headers' => [
-                    'Authorization' => "Bearer {$token}",
-                    'Content-Type' => 'application/json',
-                ],
-                'json' => ['fields' => $firestoreFields],
-                'http_errors' => false,
-            ]);
-
-            if (in_array($response->getStatusCode(), [200, 201])) {
-                $body = json_decode($response->getBody()->getContents(), true);
-                $name = $body['name'] ?? '';
-                $parts = explode('/', $name);
-                return end($parts) ?: null;
-            }
-        } catch (\Throwable $e) {
-            Log::error("Firestore addDocument error [{$collection}]: " . $e->getMessage());
-        }
-
-        return null;
     }
 
     /**
@@ -369,7 +329,7 @@ class FirebaseService
         $result = [];
         if (!empty($doc['name'])) {
             $parts = explode('/', $doc['name']);
-            $result['id'] = end($parts);
+            $result['id'] = $result['_document'] = end($parts);
         }
 
         foreach ($doc['fields'] ?? [] as $key => $val) {
@@ -408,84 +368,21 @@ class FirebaseService
     }
 
     /**
-     * High-level: Save or update user document in Firestore collection 'users'.
+     * Delete every document whose field matches. Returns false if any step failed.
      */
-    public function syncUser(array $userData): bool
+    public function deleteWhere(string $collection, string $field, mixed $value): bool
     {
-        $id = (string) ($userData['id'] ?? md5($userData['email'] ?? ''));
-        return $this->setDocument('users', $id, $userData);
-    }
+        $documents = $this->getCollection($collection, $field, $value);
 
-    /**
-     * High-level: Query user document from Firestore by email.
-     */
-    public function getUserByEmail(string $email): ?array
-    {
-        $users = $this->getCollection('users', 'email', $email);
-        return !empty($users) ? $users[0] : null;
-    }
-
-    /**
-     * High-level: Delete user document from Firestore.
-     */
-    public function deleteUser(string|int $userId): bool
-    {
-        return $this->deleteDocument('users', (string) $userId);
-    }
-
-    /**
-     * High-level: Save or update favorite in Firestore collection 'favorites'.
-     */
-    public function syncFavorite(array $favData): bool
-    {
-        $id = (string) ($favData['id'] ?? uniqid('fav_'));
-        return $this->setDocument('favorites', $id, $favData);
-    }
-
-    /**
-     * High-level: Delete favorite document from Firestore.
-     */
-    public function deleteFavorite(string|int $favoriteId): bool
-    {
-        return $this->deleteDocument('favorites', (string) $favoriteId);
-    }
-
-    /**
-     * High-level: Get favorites for a specific user.
-     */
-    public function getFavoritesForUser(string|int $userId): array
-    {
-        return $this->getCollection('favorites', 'user_id', (int) $userId);
-    }
-
-    /**
-     * High-level: Save recent search to Firestore.
-     */
-    public function syncRecentSearch(array $searchData): ?string
-    {
-        return $this->addDocument('recent_searches', $searchData);
-    }
-
-    /**
-     * High-level: Get recent searches for a user from Firestore.
-     */
-    public function getRecentSearchesForUser(string|int $userId): array
-    {
-        return $this->getCollection('recent_searches', 'user_id', (int) $userId);
-    }
-
-    /**
-     * High-level: Clear recent searches for a user in Firestore.
-     */
-    public function clearRecentSearches(string|int $userId): bool
-    {
-        $searches = $this->getRecentSearchesForUser($userId);
-        foreach ($searches as $search) {
-            if (!empty($search['id'])) {
-                $this->deleteDocument('recent_searches', $search['id']);
-            }
+        if ($documents === null) {
+            return false;
         }
-        return true;
+
+        $deleted = true;
+        foreach ($documents as $document) {
+            $deleted = $this->deleteDocument($collection, $document['_document']) && $deleted;
+        }
+
+        return $deleted;
     }
 }
-

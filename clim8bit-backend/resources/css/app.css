@@ -1,7 +1,7 @@
 @import "tailwindcss";
+@source not "../../public/build"; /* Do not scan our own compiled output. */
 
 /* Import Pixel Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 
 /* Pixel-Perfect Rendering */
 * {

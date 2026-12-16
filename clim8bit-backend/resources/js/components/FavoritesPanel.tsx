@@ -4,6 +4,7 @@ import {
   Trash2,
   Edit2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAuth } from "@/hooks/useAuth";
 import { getWeather } from "@/Utils/weatherAPI";
@@ -803,26 +804,20 @@ export function FavoritesPanel({
             error: false,
           };
         } catch (err) {
-          // Fallback to mock data if API fails or times out
-          // Find matching mock data or use first mock as fallback
-          const mockMatch = MOCK_WATCHLIST_DATA.find(m => 
-            m.city.toLowerCase() === fav.name.toLowerCase()
-          ) || MOCK_WATCHLIST_DATA[0];
-          
           return {
             id: fav.id,
             city: fav.name,
             country: fav.country,
-            temp: mockMatch.temp,
-            weatherMain: mockMatch.weatherMain,
-            description: mockMatch.description,
-            icon: mockMatch.icon,
-            timezone: mockMatch.timezone,
-            sunrise: mockMatch.sunrise,
-            sunset: mockMatch.sunset,
-            windSpeed: mockMatch.windSpeed,
+            temp: 0,
+            weatherMain: "",
+            description: "",
+            icon: "",
+            timezone: 0,
+            sunrise: 0,
+            sunset: 0,
+            windSpeed: 0,
             loading: false,
-            error: false, // Don't show error, use mock data instead
+            error: true,
           };
         }
       });
@@ -942,7 +937,7 @@ export function FavoritesPanel({
               {/* Remove button - hidden in demo mode */}
               {!demoMode && (
                 <button
-                  onClick={() => removeFavorite(widget.id)}
+                  onClick={() => removeFavorite(widget.id).catch((e) => toast.error(e.message))}
                   className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300 z-10"
                   title="Remove from tracked cities"
                 >

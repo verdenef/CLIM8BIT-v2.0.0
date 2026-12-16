@@ -2,152 +2,91 @@
 
 namespace App\Http\Controllers;
 
+use App\Repositories\Contracts\UserRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-use App\Services\FirebaseService;
-
 class ProfileController extends Controller
 {
-    protected FirebaseService $firebase;
+    public function __construct(private readonly UserRepository $users) {}
 
-    public function __construct(FirebaseService $firebase)
-    {
-        $this->firebase = $firebase;
-    }
-
-    /**
-     * Update user email
-     */
     public function updateEmail(Request $request)
     {
-        $user = Auth::user();
-        
         $request->validate([
-            'email' => 'required|email|max:255|unique:users,email,' . $user->id . ',id',
-            'password' => 'required',
+            'email' => 'required|string|email|max:255',
+            'password' => 'required|string',
         ]);
 
-        if (!Hash::check($request->password, $user->password)) {
+        $user = Auth::user();
+        $this->confirmPassword($request->password, 'password', 'The provided password is incorrect.');
+
+        $owner = $this->users->findByEmail($request->email);
+        if ($owner && $owner->id !== $user->id) {
             throw ValidationException::withMessages([
-                'password' => ['The provided password is incorrect.'],
+                'email' => ['The email has already been taken.'],
             ]);
         }
 
-        $user->email = $request->email;
-        $user->save();
-
-        // Sync to Firestore
-        $this->firebase->syncUser([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'password' => $user->password,
-            'temperature_unit' => $user->temperature_unit ?? 'C',
-            'updated_at' => now()->toIso8601String(),
-        ]);
-
         return response()->json([
             'message' => 'Email updated successfully',
-            'user' => $user,
+            'user' => $this->users->update($user, ['email' => $request->email]),
         ]);
     }
 
-    /**
-     * Update username
-     */
     public function updateUsername(Request $request)
     {
         $user = Auth::user();
-        
+
         $request->validate([
-            'username' => 'required|string|min:3|max:255|unique:users,name,' . $user->id . ',id',
-        ]);
-
-        $user->name = $request->username;
-        $user->save();
-
-        // Sync to Firestore
-        $this->firebase->syncUser([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'password' => $user->password,
-            'temperature_unit' => $user->temperature_unit ?? 'C',
-            'updated_at' => now()->toIso8601String(),
+            'username' => 'required|string|min:3|max:255|unique:users,name,'.$user->id.',id',
         ]);
 
         return response()->json([
             'message' => 'Username updated successfully',
-            'user' => $user,
+            'user' => $this->users->update($user, ['name' => $request->username]),
         ]);
     }
 
-    /**
-     * Change password
-     */
     public function changePassword(Request $request)
     {
         $request->validate([
-            'current_password' => 'required',
+            'current_password' => 'required|string',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $user = Auth::user();
-
-        if (!Hash::check($request->current_password, $user->password)) {
-            throw ValidationException::withMessages([
-                'current_password' => ['The current password is incorrect.'],
-            ]);
-        }
-
-        $user->password = Hash::make($request->password);
-        $user->save();
-
-        // Sync to Firestore
-        $this->firebase->syncUser([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'password' => $user->password,
-            'temperature_unit' => $user->temperature_unit ?? 'C',
-            'updated_at' => now()->toIso8601String(),
-        ]);
+        $this->confirmPassword($request->current_password, 'current_password', 'The current password is incorrect.');
+        $this->users->update(Auth::user(), ['password' => $request->password]);
 
         return response()->json([
             'message' => 'Password changed successfully',
         ]);
     }
 
-    /**
-     * Delete user account
-     */
     public function destroy(Request $request)
     {
         $request->validate([
-            'password' => 'required',
+            'password' => 'required|string',
         ]);
 
-        $user = Auth::user();
+        $this->confirmPassword($request->password, 'password', 'The provided password is incorrect.');
 
-        if (!Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => ['The provided password is incorrect.'],
-            ]);
-        }
+        $this->users->delete(Auth::user());
 
-        $userId = $user->id;
-        Auth::logout();
-        $user->delete();
-
-        // Delete from Firestore
-        $this->firebase->deleteUser($userId);
+        // The account is gone, so only the session is left to clear.
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return response()->json([
             'message' => 'Account deleted successfully',
         ]);
     }
-}
 
+    private function confirmPassword(string $password, string $field, string $message): void
+    {
+        if (! Hash::check($password, Auth::user()->password)) {
+            throw ValidationException::withMessages([$field => [$message]]);
+        }
+    }
+}

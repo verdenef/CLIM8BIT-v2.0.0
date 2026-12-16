@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'CLIM8BIT') }}</title>
+        <title>CLIM8BIT</title>
 
         <!-- Pixel font: Press Start 2P -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

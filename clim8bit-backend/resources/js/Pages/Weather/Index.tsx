@@ -1,17 +1,14 @@
-import { useState, useEffect } from 'react';
-import { AuthProvider, useAuth } from '@/hooks/useAuth';
-import { useRecentSearches } from '@/hooks/useRecentSearches';
+import { lazy, Suspense, useState, useEffect } from 'react';
+import { AuthProvider, useAuth, type User } from '@/hooks/useAuth';
+import { FavoritesProvider } from '@/hooks/useFavorites';
+import { RecentSearchesProvider, useRecentSearches } from '@/hooks/useRecentSearches';
 import { getWeather, getWeatherByCoords, getForecast, getCurrentLocation } from '@/Utils/weatherAPI';
 
-import { AuthModal } from '@/components/AuthModal';
-import { AccountSettingsModal } from '@/components/AccountSettingsModal';
-import { FavoritesPanel } from '@/components/FavoritesPanel';
 import { Toaster } from '@/components/ui/sonner';
 import { SearchBar } from '@/components/SearchBar';
 import { WeatherDisplay } from '@/components/WeatherDisplay';
 import { WeatherAlert } from '@/components/WeatherAlert';
 import { WeatherTip } from '@/components/WeatherTip';
-import { DemoControls } from '@/components/DemoControls';
 import { RainEffect } from '@/components/effects/RainEffect';
 import { ThunderstormEffect } from '@/components/effects/ThunderstormEffect';
 import { SnowEffect } from '@/components/effects/SnowEffect';
@@ -20,12 +17,17 @@ import { LeavesEffect } from '@/components/effects/LeavesEffect';
 import { FogEffect } from '@/components/effects/FogEffect';
 import { CloudsEffect } from '@/components/effects/CloudsEffect';
 import { WindEffect } from '@/components/effects/WindEffect';
-import { FloodEffect } from '@/components/effects/FloodEffect';
-import { SlipperyCursor } from '@/components/effects/SlipperyCursor';
+import { FloodAndCursor } from '@/components/effects/FloodAndCursor';
 import { IntroPage } from '@/components/IntroPage';
 import { MoonPhaseEffect } from '@/components/effects/MoonPhaseEffect';
 import { MeteorShowerEffect } from '@/components/effects/MeteorShowerEffect';
 import { ErrorBanner } from '@/components/ErrorBanner';
+
+// Loaded only when first shown, to keep the initial download small.
+const AuthModal = lazy(() => import('@/components/AuthModal').then((m) => ({ default: m.AuthModal })));
+const AccountSettingsModal = lazy(() => import('@/components/AccountSettingsModal').then((m) => ({ default: m.AccountSettingsModal })));
+const FavoritesPanel = lazy(() => import('@/components/FavoritesPanel').then((m) => ({ default: m.FavoritesPanel })));
+const DemoControls = lazy(() => import('@/components/DemoControls').then((m) => ({ default: m.DemoControls })));
 
 export type WeatherType = 'rainy' | 'thunderstorm' | 'snow' | 'hot' | 'clear-day' | 'clear-night' | 'foggy' | 'cloudy';
 
@@ -54,10 +56,14 @@ interface ForecastData {
   weatherMain: string;
 }
 
-export default function App() {
+export default function App({ user }: { user: User | null }) {
   return (
-    <AuthProvider>
-      <AppContent />
+    <AuthProvider initialUser={user}>
+      <FavoritesProvider>
+        <RecentSearchesProvider>
+          <AppContent />
+        </RecentSearchesProvider>
+      </FavoritesProvider>
     </AuthProvider>
   );
 }
@@ -71,7 +77,6 @@ function AppContent() {
   const [forecastData, setForecastData] = useState<ForecastData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
   const [demoMode, setDemoMode] = useState(false);
   const [demoWeather, setDemoWeather] = useState<WeatherType>('clear-day');
   const [demoIsNight, setDemoIsNight] = useState(false);
@@ -81,7 +86,6 @@ function AppContent() {
   const [demoWindSpeed, setDemoWindSpeed] = useState(0); // km/h - default to 0
   const [demoClouds, setDemoClouds] = useState(false);
   const [demoMoonPhase, setDemoMoonPhase] = useState<number | null>(null); // 0-31, null = auto
-  const [floodLevel, setFloodLevel] = useState(0); // Track flood water level for cursor floating
   const [hideUI, setHideUI] = useState(false);
   const [cursorPhysicsEnabled, setCursorPhysicsEnabled] = useState(true);
   const [showIntro, setShowIntro] = useState(true);
@@ -135,13 +139,6 @@ function AppContent() {
     setDemoSnow(false);
     setDemoClouds(false);
   };
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     // Load weather for user's location on initial load
@@ -206,7 +203,7 @@ function AppContent() {
       
       // Add to recent searches if user is logged in
       if (user) {
-        addRecentSearch(data.name, data.sys.country);
+        addRecentSearch(data.name, data.sys.country).catch(console.error);
       }
       
       // Get forecast
@@ -506,6 +503,7 @@ function AppContent() {
         
         {/* Demo Controls - Right below search panel */}
         {demoMode && !hideUI && (
+          <Suspense fallback={null}>
           <DemoControls 
             currentWeather={demoWeather}
             onWeatherChange={setDemoWeather}
@@ -526,6 +524,7 @@ function AppContent() {
             onDemoWindSpeedChange={setDemoWindSpeed}
             onClearEffects={handleClearEffects}
           />
+          </Suspense>
         )}
         
         {/* Weather Alerts - Moved to top for visibility */}
@@ -560,7 +559,6 @@ function AppContent() {
             {!hideUI && (
               <WeatherDisplay 
                 weather={activeWeather} 
-                currentTime={currentTime}
                 weatherData={weatherData}
                 forecastData={forecastData}
                 demoMode={demoMode}
@@ -574,45 +572,39 @@ function AppContent() {
             {/* Tracked Cities - Show below forecast when user is logged in */}
             {user && !hideUI && (
               <div className="px-4 md:px-8 mb-8">
-                <FavoritesPanel 
-                  onCitySelect={loadWeatherByCity}
-                  demoMode={demoMode}
-                  tempUnit={tempUnit}
-                />
+                <Suspense fallback={null}>
+                  <FavoritesPanel 
+                    onCitySelect={loadWeatherByCity}
+                    demoMode={demoMode}
+                    tempUnit={tempUnit}
+                  />
+                </Suspense>
               </div>
             )}
           </>
         ) : null}
       </div>
 
-      {/* Flood Effect at Footer */}
-      <FloodEffect weatherType={activeWeather} onWaterLevelChange={setFloodLevel} />
-      
-      {/* Custom Cursor - Always visible, slippery physics active during snow/cold, floats with flood */}
-      <SlipperyCursor 
+      {/* Flood at the footer, and the custom cursor that floats on it and slips during snow/cold */}
+      <FloodAndCursor
+        weatherType={activeWeather}
         isActive={
           cursorPhysicsEnabled && (
             activeWeather === 'snow' || 
             (demoMode ? getDemoTemp(demoWeather) <= 5 : (weatherData !== null && weatherData.temp <= 5))
           )
         }
-        floodLevel={floodLevel}
         isWindy={isWindy}
         windSpeed={currentWindSpeed}
         physicsEnabled={cursorPhysicsEnabled}
       />
       
-      {/* Auth Modal */}
-      <AuthModal 
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-      />
-      
-      {/* Account Settings Modal */}
-      <AccountSettingsModal 
-        isOpen={showAccountSettingsModal}
-        onClose={() => setShowAccountSettingsModal(false)}
-      />
+      <Suspense fallback={null}>
+        {showAuthModal && <AuthModal isOpen onClose={() => setShowAuthModal(false)} />}
+        {showAccountSettingsModal && (
+          <AccountSettingsModal isOpen onClose={() => setShowAccountSettingsModal(false)} />
+        )}
+      </Suspense>
       
       {/* Toast Notifications */}
       <Toaster />

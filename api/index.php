@@ -50,13 +50,6 @@ if (isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || getenv('VERCEL')) {
         }
     }
 
-    // Default APP_KEY fallback if not provided in Vercel environment
-    if (!getenv('APP_KEY') && !isset($_ENV['APP_KEY']) && !isset($_SERVER['APP_KEY'])) {
-        putenv('APP_KEY=base64:NR8K6RCvNz8Fy2ibylPVDDWOGZk05k2uO6xk8awyuoQ=');
-        $_ENV['APP_KEY'] = 'base64:NR8K6RCvNz8Fy2ibylPVDDWOGZk05k2uO6xk8awyuoQ=';
-        $_SERVER['APP_KEY'] = 'base64:NR8K6RCvNz8Fy2ibylPVDDWOGZk05k2uO6xk8awyuoQ=';
-    }
-
     $envOverrides = [
         'DB_CONNECTION' => 'sqlite',
         'DB_DATABASE' => $targetDb,
@@ -64,7 +57,8 @@ if (isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || getenv('VERCEL')) {
         'APP_BOOTSTRAP_PATH' => '/tmp/bootstrap',
         'VIEW_COMPILED_PATH' => '/tmp/storage/framework/views',
         'SESSION_DRIVER' => 'cookie',
-        'CACHE_STORE' => 'array',
+        'DB_AUTO_MIGRATE' => 'true',
+        'CACHE_STORE' => 'file', // Survives between requests while an instance is warm.
         'LOG_CHANNEL' => 'stderr',
     ];
 

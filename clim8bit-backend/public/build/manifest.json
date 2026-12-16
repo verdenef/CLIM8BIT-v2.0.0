@@ -1,6 +1,20 @@
 {
+  "_trash-2-21RisHUg.js": {
+    "file": "assets/trash-2-21RisHUg.js",
+    "name": "trash-2",
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  },
+  "_x-CUayeXs_.js": {
+    "file": "assets/x-CUayeXs_.js",
+    "name": "x",
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-B1Jum0Gn.css",
+    "file": "assets/app-Dpeu3z6h.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -9,12 +23,98 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-BAXSByOF.js",
+    "file": "assets/app-6c1uLE-h.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
+    "dynamicImports": [
+      "resources/js/components/LogoutDialog.tsx",
+      "resources/js/components/FeaturesModal.tsx",
+      "resources/js/components/AuthModal.tsx",
+      "resources/js/components/AccountSettingsModal.tsx",
+      "resources/js/components/FavoritesPanel.tsx",
+      "resources/js/components/DemoControls.tsx"
+    ],
     "css": [
-      "assets/app-B1Jum0Gn.css"
+      "assets/app-Dpeu3z6h.css"
+    ]
+  },
+  "resources/js/components/AccountSettingsModal.tsx": {
+    "file": "assets/AccountSettingsModal-D_JhMXye.js",
+    "name": "AccountSettingsModal",
+    "src": "resources/js/components/AccountSettingsModal.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_x-CUayeXs_.js",
+      "_trash-2-21RisHUg.js"
+    ],
+    "css": [
+      "assets/app-Dpeu3z6h.css"
+    ]
+  },
+  "resources/js/components/AuthModal.tsx": {
+    "file": "assets/AuthModal-CAwUPQQ3.js",
+    "name": "AuthModal",
+    "src": "resources/js/components/AuthModal.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_x-CUayeXs_.js"
+    ],
+    "css": [
+      "assets/app-Dpeu3z6h.css"
+    ]
+  },
+  "resources/js/components/DemoControls.tsx": {
+    "file": "assets/DemoControls-BQmhIpMk.js",
+    "name": "DemoControls",
+    "src": "resources/js/components/DemoControls.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_x-CUayeXs_.js"
+    ],
+    "css": [
+      "assets/app-Dpeu3z6h.css"
+    ]
+  },
+  "resources/js/components/FavoritesPanel.tsx": {
+    "file": "assets/FavoritesPanel-9AecnURg.js",
+    "name": "FavoritesPanel",
+    "src": "resources/js/components/FavoritesPanel.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_trash-2-21RisHUg.js"
+    ],
+    "css": [
+      "assets/app-Dpeu3z6h.css"
+    ]
+  },
+  "resources/js/components/FeaturesModal.tsx": {
+    "file": "assets/FeaturesModal-z2RMo5CK.js",
+    "name": "FeaturesModal",
+    "src": "resources/js/components/FeaturesModal.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_x-CUayeXs_.js"
+    ],
+    "css": [
+      "assets/app-Dpeu3z6h.css"
+    ]
+  },
+  "resources/js/components/LogoutDialog.tsx": {
+    "file": "assets/LogoutDialog-CkMkNhmy.js",
+    "name": "LogoutDialog",
+    "src": "resources/js/components/LogoutDialog.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx"
+    ],
+    "css": [
+      "assets/app-Dpeu3z6h.css"
     ]
   }
 }

@@ -2,144 +2,87 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
+use App\Exceptions\WeatherException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class WeatherService
 {
-    protected array $apiKeys;
-    protected int $currentKeyIndex = 0;
-    protected string $baseUrl = 'https://api.openweathermap.org/data/2.5';
-    protected int $cacheTTL;
-
-    public function __construct()
-    {
-        $this->apiKeys = array_filter([
-            config('services.openweather.key_1'),
-            config('services.openweather.key_2'),
-            config('services.openweather.key_3'),
-            config('services.openweather.key_4'),
-        ]);
-
-        $this->cacheTTL = config('cache.weather_ttl', 600);
-    }
-
-    protected function getApiKey(): string
-    {
-        if (empty($this->apiKeys)) {
-            throw new \RuntimeException('No OpenWeather API keys configured.');
-        }
-
-        $key = $this->apiKeys[$this->currentKeyIndex];
-        $this->currentKeyIndex = ($this->currentKeyIndex + 1) % count($this->apiKeys);
-
-        return $key;
-    }
+    private const BASE_URL = 'https://api.openweathermap.org/data/2.5';
 
     public function getWeatherByCity(string $city): array
     {
-        $cacheKey = "weather_city_{$city}";
-
-        return Cache::remember($cacheKey, $this->cacheTTL, function () use ($city) {
-            $response = Http::get("{$this->baseUrl}/weather", [
-                'q' => $city,
-                'appid' => $this->getApiKey(),
-                'units' => 'metric',
-            ]);
-
-            if (!$response || $response->failed()) {
-                $statusCode = $response ? $response->status() : 0;
-                $errorData = $response ? ($response->json() ?? []) : [];
-                
-                // OpenWeather API specific error codes
-                if ($statusCode === 404) {
-                    throw new \Exception("City not found: {$city}");
-                } elseif ($statusCode === 401) {
-                    throw new \Exception('Invalid API key. Please contact support.');
-                } elseif ($statusCode === 429) {
-                    throw new \Exception('API rate limit exceeded. Please try again later.');
-                } elseif (isset($errorData['message']) && is_string($errorData['message'])) {
-                    throw new \Exception($errorData['message']);
-                } else {
-                    throw new \Exception("Failed to fetch weather data for {$city}");
-                }
-            }
-
-            $data = $response->json();
-            if (!$data) {
-                throw new \Exception("Invalid response from weather service for {$city}");
-            }
-            return $data;
-        });
+        return $this->fetch('weather', ['q' => $this->normalize($city)]);
     }
 
     public function getWeatherByCoords(float $lat, float $lon): array
     {
-        $cacheKey = "weather_coords_{$lat}_{$lon}";
-
-        return Cache::remember($cacheKey, $this->cacheTTL, function () use ($lat, $lon) {
-            $response = Http::get("{$this->baseUrl}/weather", [
-                'lat' => $lat,
-                'lon' => $lon,
-                'appid' => $this->getApiKey(),
-                'units' => 'metric',
-            ]);
-
-            if (!$response || $response->failed()) {
-                $statusCode = $response ? $response->status() : 0;
-                if ($statusCode === 0) {
-                    throw new \Exception('Network connection error. Please check your internet connection.');
-                } elseif ($statusCode >= 500) {
-                    throw new \Exception('Weather service unavailable. Please try again later.');
-                } else {
-                    throw new \Exception('Failed to fetch weather data from OpenWeather API');
-                }
-            }
-
-            $data = $response->json();
-            if (!$data) {
-                throw new \Exception('Invalid response from weather service');
-            }
-            return $data;
-        });
+        // Two decimals is about 1 km: plenty for weather, and nearby visitors share a cache entry.
+        return $this->fetch('weather', ['lat' => round($lat, 2), 'lon' => round($lon, 2)]);
     }
 
     public function getForecast(string $city): array
     {
-        $cacheKey = "forecast_city_{$city}";
+        return $this->fetch('forecast', ['q' => $this->normalize($city)]);
+    }
 
-        return Cache::remember($cacheKey, $this->cacheTTL, function () use ($city) {
-            $response = Http::get("{$this->baseUrl}/forecast", [
-                'q' => $city,
-                'appid' => $this->getApiKey(),
-                'units' => 'metric',
-            ]);
+    private function normalize(string $city): string
+    {
+        return Str::lower(Str::squish($city));
+    }
 
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorData = $response->json() ?? [];
-                
-                // OpenWeather API specific error codes
-                if ($statusCode === 404) {
-                    throw new \Exception("City not found: {$city}");
-                } elseif ($statusCode === 401) {
-                    throw new \Exception('Invalid API key. Please contact support.');
-                } elseif ($statusCode === 429) {
-                    throw new \Exception('API rate limit exceeded. Please try again later.');
-                } elseif (isset($errorData['message']) && is_string($errorData['message'])) {
-                    throw new \Exception($errorData['message']);
-                } else {
-                    throw new \Exception("Failed to fetch forecast data for {$city}");
-                }
+    private function fetch(string $endpoint, array $query): array
+    {
+        return Cache::remember(
+            "openweather:{$endpoint}:".md5(json_encode($query)),
+            (int) config('cache.weather_ttl', 600),
+            fn () => $this->request($endpoint, $query),
+        );
+    }
+
+    /**
+     * Tries the configured keys in random order, so load is spread across them
+     * and a rate-limited or invalid key does not fail the request.
+     */
+    private function request(string $endpoint, array $query): array
+    {
+        $keys = array_filter(config('services.openweather', []));
+        shuffle($keys);
+
+        if (! $keys) {
+            Log::error('No OpenWeather API keys configured.');
+        }
+
+        foreach ($keys as $key) {
+            try {
+                $response = Http::timeout(8)->get(self::BASE_URL."/{$endpoint}", $query + [
+                    'appid' => $key,
+                    'units' => 'metric',
+                ]);
+            } catch (ConnectionException) {
+                // The exception message contains the URL, and with it the API key, so it is not logged.
+                Log::warning('Could not connect to OpenWeather.');
+                break;
             }
 
-            $data = $response->json();
-            if (!$data) {
-                throw new \Exception("Invalid response from forecast service for {$city}");
+            if ($response->successful() && is_array($response->json())) {
+                return $response->json();
             }
-            return $data;
-        });
+
+            if ($response->status() === 404) {
+                throw new WeatherException('City not found', 404);
+            }
+
+            Log::warning("OpenWeather answered with status {$response->status()}.");
+
+            if (! in_array($response->status(), [401, 429], true)) {
+                break;
+            }
+        }
+
+        throw new WeatherException('Weather service unavailable. Please try again later.', 503);
     }
 }
-
-

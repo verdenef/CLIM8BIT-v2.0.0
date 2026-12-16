@@ -5,11 +5,13 @@
     "moduleResolution": "Node",
     "strict": true,
     "jsx": "react-jsx",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
       "@/*": ["resources/js/*"]
     },
-    "types": ["vite/client", "react", "react-dom"],
+    "types": ["vite/client"],
     "allowJs": true,
     "resolveJsonModule": true,
     "isolatedModules": true,

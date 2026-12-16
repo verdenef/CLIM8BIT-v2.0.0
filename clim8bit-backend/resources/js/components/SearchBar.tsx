@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   Search,
   Wind,
@@ -16,20 +16,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useRecentSearches } from "@/hooks/useRecentSearches";
 import { toast } from "sonner";
-import { FeaturesModal } from "./FeaturesModal";
 import { SnowPanel } from "./ui/SnowPanel";
 import type { WeatherType } from "@/Pages/Weather/Index";
 import { searchCities } from "@/Utils/cities";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "./ui/alert-dialog";
+
+const LogoutDialog = lazy(() => import("./LogoutDialog").then((m) => ({ default: m.LogoutDialog })));
+const FeaturesModal = lazy(() => import("./FeaturesModal").then((m) => ({ default: m.FeaturesModal })));
 
 interface SearchBarProps {
   onSearch: (city: string) => void;
@@ -102,7 +94,7 @@ export function SearchBar({
   const [autocompleteResults, setAutocompleteResults] = useState<string[]>([]);
   const [showAutocomplete, setShowAutocomplete] = useState(false);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const {
     isFavorite,
     addFavorite,
@@ -130,22 +122,22 @@ export function SearchBar({
   const handleFavoriteToggle = async () => {
     if (!currentCity || !currentCountry) return;
 
-    if (isFavorite(currentCity)) {
-      removeFavoriteByName(currentCity);
-      toast.success(
-        `Removed ${currentCity} from tracked cities`,
-      );
-    } else {
+    try {
+      if (isFavorite(currentCity)) {
+        await removeFavoriteByName(currentCity);
+        toast.success(`Removed ${currentCity} from tracked cities`);
+        return;
+      }
       if (!canAddMore()) {
         toast.error(
           `You can only track ${maxFavorites} cities. Remove one to add another.`,
         );
         return;
       }
-      const success = await addFavorite(currentCity, currentCountry);
-      if (success) {
-        toast.success(`Now tracking ${currentCity}!`);
-      }
+      await addFavorite(currentCity, currentCountry);
+      toast.success(`Now tracking ${currentCity}!`);
+    } catch (error: any) {
+      toast.error(error.message);
     }
   };
 
@@ -239,7 +231,7 @@ export function SearchBar({
                             size={12}
                             className="inline mr-1 pixel-icon"
                           />
-                          {user.name || user.username || user.email?.split('@')[0]}
+                          {user.name || user.email.split('@')[0]}
                         </div>
                         <button
                           onClick={onSettingsClick}
@@ -256,36 +248,11 @@ export function SearchBar({
                           <LogOut size={14} className="pixel-icon" />
                         </button>
                         
-                        <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
-                          <AlertDialogContent className="bg-black/95 border-2 border-white/30">
-                            <AlertDialogHeader>
-                              <AlertDialogTitle className="pixel-title text-white text-lg">
-                                CONFIRM LOGOUT
-                              </AlertDialogTitle>
-                              <AlertDialogDescription className="pixel-text-xs text-white/80 mt-2">
-                                Are you sure you want to logout?
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter className="mt-4 gap-2">
-                              <AlertDialogCancel 
-                                onClick={() => setShowLogoutDialog(false)}
-                                className="pixel-button bg-white/10 hover:bg-white/20 text-white border-white/30"
-                              >
-                                CANCEL
-                              </AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={async () => {
-                                  setShowLogoutDialog(false);
-                                  await logout();
-                                  window.location.reload();
-                                }}
-                                className="pixel-button bg-red-600 hover:bg-red-700 text-white"
-                              >
-                                LOGOUT
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        {showLogoutDialog && (
+                          <Suspense fallback={null}>
+                            <LogoutDialog onClose={() => setShowLogoutDialog(false)} />
+                          </Suspense>
+                        )}
                       </div>
                     ) : (
                       <button
@@ -439,7 +406,7 @@ export function SearchBar({
                       </div>
                       <button
                         onClick={() => {
-                          clearRecentSearches();
+                          clearRecentSearches().catch((error) => toast.error(error.message));
                           setShowRecent(false);
                         }}
                         className="pixel-text-xs text-red-400 hover:text-red-300"
@@ -500,10 +467,11 @@ export function SearchBar({
       </div>
 
       {/* Features Modal - Outside of main container for proper z-index stacking */}
-      <FeaturesModal
-        isOpen={showFeaturesModal}
-        onClose={() => setShowFeaturesModal(false)}
-      />
+      {showFeaturesModal && (
+        <Suspense fallback={null}>
+          <FeaturesModal isOpen onClose={() => setShowFeaturesModal(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

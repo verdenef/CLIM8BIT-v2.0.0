@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Cloud,
   CloudRain,
@@ -40,7 +41,6 @@ interface ForecastData {
 
 interface WeatherDisplayProps {
   weather: WeatherType;
-  currentTime: Date;
   weatherData: WeatherData;
   forecastData: ForecastData[];
   demoMode?: boolean;
@@ -52,7 +52,6 @@ interface WeatherDisplayProps {
 
 export function WeatherDisplay({
   weather,
-  currentTime,
   weatherData,
   forecastData,
   demoMode = false,
@@ -61,6 +60,12 @@ export function WeatherDisplay({
   tempUnit = "C",
   onTempUnitToggle,
 }: WeatherDisplayProps) {
+  const [currentTime, setCurrentTime] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Convert Celsius to Fahrenheit
   const convertTemp = (celsius: number): number => {
     if (tempUnit === "F") {

@@ -2,18 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Services\WeatherService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
+/** WeatherService failures are turned into JSON responses by WeatherException. */
 class WeatherController extends Controller
 {
-    protected WeatherService $weatherService;
-
-    public function __construct(WeatherService $weatherService)
-    {
-        $this->weatherService = $weatherService;
-    }
+    public function __construct(private readonly WeatherService $weather) {}
 
     public function getWeather(Request $request)
     {
@@ -30,23 +26,9 @@ class WeatherController extends Controller
             ], 400);
         }
 
-        try {
-            if ($request->has('city')) {
-                $weather = $this->weatherService->getWeatherByCity($request->city);
-            } else {
-                $weather = $this->weatherService->getWeatherByCoords(
-                    $request->lat,
-                    $request->lon
-                );
-            }
-
-            return response()->json($weather);
-        } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Failed to fetch weather data',
-                'message' => $e->getMessage(),
-            ], 500);
-        }
+        return response()->json($request->filled('city')
+            ? $this->weather->getWeatherByCity($request->city)
+            : $this->weather->getWeatherByCoords((float) $request->lat, (float) $request->lon));
     }
 
     public function getForecast(Request $request)
@@ -62,16 +44,6 @@ class WeatherController extends Controller
             ], 400);
         }
 
-        try {
-            $forecast = $this->weatherService->getForecast($request->city);
-            return response()->json($forecast);
-        } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Failed to fetch forecast data',
-                'message' => $e->getMessage(),
-            ], 500);
-        }
+        return response()->json($this->weather->getForecast($request->city));
     }
 }
-
-

@@ -149,13 +149,32 @@ CLIM8BIT/
    npm run dev
    ```
 
+### Running the Tests
+
+`vendor/` is committed without development packages because the Vercel deployment uses it. Install PHPUnit into the separate, git-ignored `vendor-dev/` folder (Git Bash, macOS or Linux):
+
+```bash
+COMPOSER_VENDOR_DIR=vendor-dev composer install --no-scripts
+php vendor-dev/bin/phpunit
+npm run typecheck
+```
+
+The tests use an in-memory database and never contact Firestore or OpenWeather. To keep a local server away from Firestore as well, set `FIREBASE_ENABLED=false` in `.env`.
+
+### Deployment Requirements
+
+* `APP_KEY` **must** be set in the Vercel project settings (`php artisan key:generate --show`). There is no fallback.
+* Run `npm run build` and commit `public/build/` after changing frontend code.
+
 ---
 
 ## ⚙️ Backend Services
 
-* **API Key Rotation & Resiliency**: The backend maintains a round-robin rotation service supporting up to 4 OpenWeather API keys with fallback error recovery, increasing throughput capacity up to 240 requests/minute.
-* **Server-Side Cache**: Successful weather responses are cached (10-minute TTL) to minimize third-party API latency and preserve rate limits.
-* **Serverless Compatibility**: Optimized for AWS Lambda / Vercel Serverless by routing views, sessions, and SQLite cache into writable `/tmp` paths and decoupling dependencies from read-only filesystem layers.
+* **Repository Pattern**: Controllers depend on the interfaces in `app/Repositories/Contracts`. The `Eloquent` versions use the local database; the `CloudSynced` versions wrap them and add Firestore when credentials are available.
+* **API Key Rotation**: Requests are spread across up to 4 OpenWeather keys. If one is rate limited or invalid, the next is tried.
+* **Server-Side Cache**: Successful weather responses are cached for 10 minutes. On Vercel each server instance keeps its own cache.
+* **Rate Limiting**: Sign-in and sign-up allow 5 attempts per minute per email and address; weather lookups allow 60 per minute.
+* **Serverless Compatibility**: Views, cache and the local SQLite copy live in `/tmp`, and new instances create their tables on first use.
 
 ---
 
