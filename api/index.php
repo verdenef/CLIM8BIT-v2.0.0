@@ -67,6 +67,11 @@ if (isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || getenv('VERCEL')) {
         $_ENV[$k] = $v;
         $_SERVER[$k] = $v;
     }
+
+    // This file lives in /api, so Laravel would treat "/api" as the site's base path
+    // and drop it from URLs such as /api/favorites. Report it as running from the root.
+    $_SERVER['SCRIPT_NAME'] = '/index.php';
+    $_SERVER['PHP_SELF'] = '/index.php';
 }
 
 require __DIR__ . '/../clim8bit-backend/public/index.php';
