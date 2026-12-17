@@ -28,6 +28,7 @@ Runs Laravel on Vercel's read-only, short-lived server instances, and holds shar
 
 ## Notes
 - The vendor folder is committed for deployment; development tools live in a separate ignored folder (see the repository README).
+- The root `api/index.php` overrides `SCRIPT_NAME` and `PHP_SELF` to `/index.php` on Vercel, because the entry point lives under `/api` and Laravel would otherwise treat `/api` as the base path and drop it from URLs such as `/api/favorites`.
 - Open question: is the second entry point in the backend folder still used?
 
 ## Future Changes

@@ -21,7 +21,7 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | ID | Parent | Status | Title |
 |----|--------|--------|-------|
 | M0 | — | done | Existing baseline |
-| M1 | — | active | Account safety and test foundation |
+| M1 | — | done | Account safety and test foundation |
 | M2 | — | done | Security hardening |
 | M3 | — | planned | Performance |
 | M4 | — | active | IT 120 Dockerized application |
@@ -55,7 +55,7 @@ M1 to M3 (optimization), then M4, due December 20, 2026. See [[30_DECISIONS.md]]
 
 ## M1 — Account safety and test foundation
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Accounts can no longer overwrite each other, and the main features have automated tests.
 - **Deliverables:**
   - Repository layer with unique ids
@@ -65,8 +65,8 @@ M1 to M3 (optimization), then M4, due December 20, 2026. See [[30_DECISIONS.md]]
 - **Completion criteria:**
   - [x] All tests pass
   - [x] Sign-up, sign-in, tracked cities and deletion work in a browser from an empty database
-  - [ ] APP_KEY confirmed in Vercel, different from the key formerly in the code
-  - [ ] Deployed, and sign-up verified on the live site with Firestore
+  - [x] APP_KEY confirmed in Vercel, different from the key formerly in the code
+  - [x] Deployed, and sign-up verified on the live site with Firestore
 - **Dependencies:** M0
 - **Systems:** Accounts, SavedCities, CloudPersistence, ServerlessRuntime
 

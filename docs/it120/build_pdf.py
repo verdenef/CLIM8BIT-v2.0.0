@@ -306,6 +306,10 @@ $ docker compose up -d --wait
 {img('01-intro.png', 'Figure 3. Opening screen.', 60)}
 {img('02-signed-in.png', 'Figure 4. Live weather for the current location, signed in as a test user.', 78)}
 {img('03-search-and-watchlist.png', 'Figure 5. Search result for Tokyo, the five-day forecast, and a watchlist with two tracked cities.', 86)}
+<h2>Docker and design pattern screenshots</h2>
+{img('04.png', 'Figure 6. Docker CLI output showing built images, running containers with port mapping, and named volumes.', 90)}
+{img('05.png', 'Figure 7. Docker Desktop showing the clim8bit-app and clim8bit-db containers running and healthy.', 90)}
+{img('06.png', 'Figure 8. IDE view of the Repository pattern directory structure (app/Repositories/) and AppServiceProvider.php.', 90)}
 <h2>Data persistence</h2>
 <p>The query below was run in the database container. It returned the same two rows before and after both containers were removed and recreated. This shows that the application writes to MySQL and that the volume keeps the data. The rows match the watchlist in Figure 5.</p>
 {term("""+------+--------+---------+---------------------+

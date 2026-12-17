@@ -68,6 +68,7 @@ CLIM8BIT/
 │   ├── app/
 │   │   ├── Http/Controllers/ # Weather, Auth, Favorites, Profile, RecentSearches
 │   │   ├── Models/           # User, Favorite, RecentSearch
+│   │   ├── Repositories/     # Contracts, Eloquent and CloudSynced repository versions
 │   │   └── Services/         # OpenWeather proxy (key rotation) & FirebaseService
 │   ├── database/
 │   │   ├── migrations/       # Schema definitions
