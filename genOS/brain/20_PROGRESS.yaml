@@ -14,7 +14,7 @@ last_agent: agy-agent
 last_ide: antigravity
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M4
+current_milestone: M3
 
 # Repository-root-relative path to the active implementation plan while executing, or null
 active_plan: null
@@ -24,7 +24,7 @@ current_scene: null
 
 # System file basenames under brain/systems/ (without .md) to load on BOOT
 # Example: [Input, Movement]
-systems_in_scope: [ContainerRuntime, CloudPersistence]
+systems_in_scope: [WeatherInterface, WeatherEffects, WeatherProxy]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on: []
@@ -33,9 +33,8 @@ working_on: []
 known_issues: []
 
 # Blockers requiring human decision or external input
-blocked:
-  - "Human: record and submit the YouTube demo video (Public or Unlisted, link only) and final IT 120 deliverables before 2026-12-20."
+blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M1 is done: APP_KEY and Firebase credentials were configured in Vercel, and live sign-up, Firestore persistence across reload, and account deletion all passed on https://clim8bit.vercel.app with 0 errors. M4: new screenshots (04.png, 05.png, 06.png) were wired into docs/it120/build_pdf.py and CLIM8BIT-Documentation.pdf was rebuilt (20 pages); brain and docs were reconciled, verified with doctor.py, committed, and pushed to origin/master. Remaining for M4 (due 2026-12-20): human recording and submission of the YouTube demo video (Public or Unlisted, link only) and final IT 120 deliverables."
+session_summary: "M1 and M4 are both done. M1: APP_KEY and Firebase credentials were configured in Vercel, and live sign-up, Firestore persistence across reload, and account deletion passed on https://clim8bit.vercel.app with 0 errors. M4: genuine screenshots (04.png, 05.png, 06.png) were wired into docs/it120/build_pdf.py, CLIM8BIT-Documentation.pdf was rebuilt (20 pages) and pushed (c13c78e), and the human uploaded the YouTube demo video and submitted IT 120 ahead of 2026-12-20. Active milestone advanced to M3 (Performance); remaining M3 criteria are verifying caching on Vercel and measuring animation frame rate on a typical device."

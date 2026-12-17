@@ -23,8 +23,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M0 | — | done | Existing baseline |
 | M1 | — | done | Account safety and test foundation |
 | M2 | — | done | Security hardening |
-| M3 | — | planned | Performance |
-| M4 | — | active | IT 120 Dockerized application |
+| M3 | — | active | Performance |
+| M4 | — | done | IT 120 Dockerized application |
 
 ---
 
@@ -88,7 +88,7 @@ M1 to M3 (optimization), then M4, due December 20, 2026. See [[30_DECISIONS.md]]
 
 ## M3 — Performance
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** A smaller download and cheaper animations.
 - **Deliverables:**
   - Caching that works on Vercel, unused code removed, smaller first download, fewer re-renders
@@ -105,7 +105,7 @@ M1 to M3 (optimization), then M4, due December 20, 2026. See [[30_DECISIONS.md]]
 
 ## M4 — IT 120 Dockerized application
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Package CLIM8BIT with Docker and submit it for IT 120 by December 20, 2026.
 - **Deliverables:**
   - Dockerfile, and Compose with the app and a MySQL database
@@ -115,6 +115,6 @@ M1 to M3 (optimization), then M4, due December 20, 2026. See [[30_DECISIONS.md]]
   - [x] No passwords or secret keys in the repository
   - [x] PDF has the Software Design Pattern Implementation section, with a diagram and code
   - [x] README steps tested from a clean copy
-  - [ ] Video uploaded to YouTube (Public or Unlisted) and everything submitted
+  - [x] Video uploaded to YouTube (Public or Unlisted) and everything submitted
 - **Dependencies:** M1
 - **Systems:** CloudPersistence, ServerlessRuntime
