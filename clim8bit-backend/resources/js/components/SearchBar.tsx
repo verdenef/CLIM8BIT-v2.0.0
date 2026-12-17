@@ -169,7 +169,7 @@ export function SearchBar({
         <div className="max-w-6xl mx-auto">
           {/* Title/Logo with User Section */}
           <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between mb-2">
               <div className="flex-1 flex justify-start gap-2">
                 {/* Hide UI Toggle */}
                 {onHideUIToggle && (
@@ -217,7 +217,7 @@ export function SearchBar({
               {!hideUI && (
                 <>
                   <h1
-                    className="pixel-title text-white text-center cursor-pointer hover:opacity-80 transition-opacity"
+                    className="pixel-title order-first w-full sm:order-none sm:w-auto text-white text-center cursor-pointer hover:opacity-80 transition-opacity"
                     onClick={onTitleClick}
                     title="Back to intro"
                   >
